@@ -108,7 +108,7 @@ a full queue frees it again.
 | `CONFIG_CW_SEND` | `config/features.mk` and `core/config.h`, = `FM_TX_TONES` (it needs the TX tone path); [feature-matrix.md](../feature-matrix.md) has the flash figure |
 | `RADIO_SM_CW` | Also on with `CONFIG_CW_SEND`. The keyer is outside `CONFIG_DMR`, so FM-only builds have it |
 | RAM | About 300 bytes: `MORSE_TEXT_MAX` 144 in `radio_sm_t` and in the handover, and the text `cw-send` shows |
-| Settings | `cw_eff_wpm` in the old `reserved10[1]` (page 1, offset 399), `cw_lead` in the old `reserved11[0]` (offset 406; [settings-store.md](settings-store.md)) |
+| Settings | `cw_eff_wpm` in the old `reserved12`'s last byte (page 1, offset 415), `cw_lead` in the old `reserved11[0]` (offset 406; [settings-store.md](settings-store.md)) |
 
 ### 5.4 Tests and debugging
 
