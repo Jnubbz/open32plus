@@ -107,6 +107,10 @@ static void test_values(void)
 	CHECK(bf_cal_tx_center() == 0x85);
 	CHECK(bf_cal_modcal(435000000u) == 0x4D4D);		// 33479 / 435 = 76.96 -> 77
 	CHECK(bf_cal_modcal(145000000u) == 0x6B6B);		// 15480 / 145 = 106.8 -> 107
+	CHECK(bf_cal_modcal_scaled(435000000u, 100u) == 0x4D4D);
+	CHECK(bf_cal_modcal_scaled(435000000u, 115u) == 0x5959);	// 33479 x 1.15 / 435 = 88.5 -> 89
+	CHECK(bf_cal_modcal_scaled(145000000u, 115u) == 0x7B7B);	// 15480 x 1.15 / 145 = 122.8 -> 123
+	CHECK(bf_cal_modcal_scaled(435000000u, 1000u) == 0xFFFF);	// clamped
 	CHECK(bf_cal_power(435000000u, &p) && p.low == 192 && p.mid == 832 && p.high == 1632 && p.very_low == 172);
 	CHECK(bf_cal_power(426250000u, &p) && p.low == 184);	// halfway between points 1 and 2
 	CHECK(bf_cal_power(470000000u, &p) && p.low == 224);	// the last point
@@ -184,6 +188,7 @@ int main(void)
 	CHECK(!bf_cal_load(&flash, COPY_ADDR));
 	CHECK(strcmp(bf_cal_source(), "none") == 0);
 	CHECK(bf_cal_tx_center() == 128 && bf_cal_modcal(145000000u) == 0x4D4D);
+	CHECK(bf_cal_modcal_scaled(145000000u, 115u) == 0x4D4D);	// no calibration: the default, unscaled
 	CHECK(bf_cal_power_level(145000000u, 8) == 1408);
 	bf_cal_power_points_t p;
 	CHECK(!bf_cal_power(145000000u, &p));

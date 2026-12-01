@@ -1341,13 +1341,33 @@ Read three pieces into a 0x175-byte working image:
 | Register / output | Formula |
 |---|---|
 | SIG_CENTER (modem 0x108) | (cal << 24) or (cal << 16): TX I and Q center = cal |
-| RF_MOD_BIAS_CTRL (modem 0x114) | ((cal + 384) << 16) or modcal, where modcal = b × 0x0101 and b = round(K / f_MHz), K = K_UHF if f > 299.99999 MHz else K_VHF. Before a frequency is known, modcal = 0x4D4D. Recompute when the TX frequency changes; written at init and every DMR entry |
+| RF_MOD_BIAS_CTRL (modem 0x114) | ((cal + 384) << 16) or modcal, where modcal = b × 0x0101 and b = round(K / f_MHz), K = K_UHF if f > 299.99999 MHz else K_VHF. Before a frequency is known, modcal = 0x4D4D. Recompute when the TX frequency changes; written at init and every DMR entry. DMR scales it (11.4) |
 | PA drive points for a TX frequency f | VHF table base 136 MHz, step 9.5 MHz (136, 145.5, 155, 164.5, 174); UHF base 400 MHz, step 17.5 MHz (400, 417.5, 435, 452.5, 470). idx = (f − base) / step capped at 4, linear interpolation to the next point; at idx 4 extrapolate with 2·v4 − v3; clamp 0..4096. f < 136 MHz: VHF point 0, no interpolation. UHF is f > 280 MHz |
 | Power levels | low L, mid M, high H from above. Level 0 = 0.90·L; 1 = L; 2, 3 = L + (M − L)·f1, f2; 4 = M; 5, 6, 7 = M + (H − M)·f3, f4, f5; 8 = H; 9 = user value; clamp 4095 |
 | Fractions f0..f5 | VHF 0.90, 0.41, 0.76, 0.34, 0.60, 0.81; 220 MHz 0.90, 0.42, 0.75, 0.31, 0.55, 0.78; UHF 0.90, 0.43, 0.74, 0.27, 0.51, 0.75 |
 | Fallback without calibration | DAC B = 1408 for every level; SIG_CENTER = 0x6D6C0000, RF_MOD_BIAS_CTRL = 0x01F0FFFF  |
 
 For a UHF frequency below 400 MHz an unsigned subtraction gives idx 4. Clamp to 0.
+
+### 11.4 DMR modulation correction
+
+RadioFoundry writes the modulation balance for DMR at 115 % of the value above (b = round(K × 1.15 / f_MHz), clamped
+to 0xFF; `bf_cal_modcal_scaled`). FM keeps the factory value, and a radio without calibration keeps 0x4D4D. The
+diagnostics' `mod` line shows the factory value.
+
+Three DM-32UVs on one hotspot (ZUMspot, simplex 433.475 MHz, RX offset 0, 3 to 4 calls of 4 s or more per row,
+2026-12-01). The factory value at 435 MHz is the diagnostics' `mod` byte:
+
+| Radio | Factory value | BER at 100 % | 95 % | 105 % | 110 % | 115 % |
+|---|---|---|---|---|---|---|
+| A | 0x48 | 2.1-2.4 % (up to 3.7 % earlier) | | | | 1.5 % |
+| B | 0x4A | 0.2-0.6 % | | | | 0.1-0.4 % |
+| C | 0x4E | 1.7-1.8 % | 2.4-2.9 % | 1.3-1.5 % | 1.2-1.4 % | 1.2 % |
+
+At 100 % about half the calls of radio C lost their terminator ("transmission lost"): a hotspot decodes the single
+terminator burst less often than the voice, which has FEC to spare. The BER did not change with the power level (C:
+1.7-1.8 % at low, mid and high), so it is not the PA key-up (8.5). What leaves A and C above B is not known; an SDR
+capture (`tools/bench/burstramp.py`) would show it.
 
 ---
 
