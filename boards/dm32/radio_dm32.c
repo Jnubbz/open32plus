@@ -195,9 +195,19 @@ static fd6818_tone_t fd_tone(uint8_t type)
 	}
 }
 
+// DMR only: the factory modulation balance (hardware-dm32.md 11.3) left this radio's DMR signal with too many bit errors.
+// Three radios read 0.2-0.6 %, 1.7-1.8 % and 2.1-3.7 % BER on one hotspot at 100 %; at 115 % the two worse ones read
+// 1.2 % and 1.5 %, the good one 0.1-0.4 %. 105 % and 110 % were between, 95 % worse (11.4). FM keeps the factory value
+#define MODCAL_DMR_PCT		115u
+
+static uint16_t modcal(uint32_t hz, bool dmr)
+{
+	return bf_cal_modcal_scaled(hz, dmr ? MODCAL_DMR_PCT : 100u);
+}
+
 static void write_mod_bias(uint32_t hz)
 {
-	hrc7000_wr(&modem, C7_RF_MOD_BIAS, hrc7000_mod_bias(bf_cal_tx_center(), bf_cal_modcal(hz)));
+	hrc7000_wr(&modem, C7_RF_MOD_BIAS, hrc7000_mod_bias(bf_cal_tx_center(), modcal(hz, mode == RADIO_MODE_DMR)));
 }
 
 // ---- From the DMR interrupts ----
@@ -409,7 +419,7 @@ static void set_mode(radio_mode_t m)
 		fd6818_set_mode(&fd, FD6818_MODE_DMR);	// the FM channel's receive tone off (0x51 would key it on the 4FSK)
 		css_words(false);
 		hrc_dac_b_power(true);	// FM receive powers DAC B down; DMR needs it (hardware-dm32.md 3.8)
-		hrc7000_dmr_enter(&modem, hrc7000_mod_bias(bf_cal_tx_center(), bf_cal_modcal(rx_hz)), MIC_GAIN_DB);
+		hrc7000_dmr_enter(&modem, hrc7000_mod_bias(bf_cal_tx_center(), modcal(rx_hz, true)), MIC_GAIN_DB);
 		mode = RADIO_MODE_DMR;
 		hrc_dmr_enter();
 	} else {

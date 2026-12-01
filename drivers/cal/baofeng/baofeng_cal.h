@@ -21,6 +21,9 @@ const char *bf_cal_source(void);	// "factory", "copy" or "none"
 uint8_t bf_cal_tx_center(void);		// 128 without calibration
 // Modulation balance (RF_MOD_BIAS_CTRL low half) for a TX frequency in Hz; 0x4D4D without calibration
 uint16_t bf_cal_modcal(uint32_t hz);
+// The same with the deviation scaled to pct percent of the factory value (the board's measured correction); 0x4D4D
+// without calibration, unscaled
+uint16_t bf_cal_modcal_scaled(uint32_t hz, uint16_t pct);
 // PA drive points for a TX frequency in Hz; false without calibration
 bool bf_cal_power(uint32_t hz, bf_cal_power_points_t *p);
 // DAC value for a power level 0..8 (hardware-dm32.md 11.3), clamped to 4095; the uncalibrated fallback when false
