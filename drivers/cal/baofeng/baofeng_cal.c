@@ -195,7 +195,7 @@ uint8_t bf_cal_drive_text(uint32_t hz, char *buf, uint8_t len)
 	return n;
 }
 
-uint16_t bf_cal_modcal(uint32_t hz)
+uint16_t bf_cal_modcal_scaled(uint32_t hz, uint16_t pct)
 {
 	uint32_t f = hz / 1000000u;
 	if (!valid || f == 0) {
@@ -205,11 +205,18 @@ uint16_t bf_cal_modcal(uint32_t hz)
 	if (k == 0) {
 		return MODCAL_NONE;
 	}
-	uint32_t b = (2u * k + f) / (2u * f);	// K / f rounded
+	// K x pct / (100 f) rounded, in 32 bits (no 64-bit division in the image): a K this large clamps anyway
+	uint32_t den = 100u * f;
+	uint32_t b = k > (0x7FFFFFFFu - den) / 2u / (pct ? pct : 1u) ? 0xFFu : (2u * k * pct + den) / (2u * den);
 	if (b > 0xFFu) {
 		b = 0xFFu;
 	}
 	return (uint16_t)(b << 8 | b);
+}
+
+uint16_t bf_cal_modcal(uint32_t hz)
+{
+	return bf_cal_modcal_scaled(hz, 100u);
 }
 
 // Point idx of a five-point row, linearly towards the next (at the last point: 2 v4 - v3), clamped 0..4096
