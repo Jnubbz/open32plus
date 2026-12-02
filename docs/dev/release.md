@@ -84,6 +84,9 @@ VARIANT=amateur` as `rfoundry-<board>-amateur-<version>.bin`, its manifest namin
 (or `--out DIR`). It refuses an image that reaches into a codec sector or carries the codec's signature word, so a
 release can never contain the codec, even by accident.
 
+`tools/release_build.sh --variant <name>` also builds and packages each board's variant image. A manual run of the
+release workflow takes the same name in its `variant` input; a tag's or a pull request's run builds no variant.
+
 The manifest (`format` `rfoundry-release/1`, written and checked by `tools/rfoundry/rfoundry/manifest.py`):
 
 ```json

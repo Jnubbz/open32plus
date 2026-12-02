@@ -65,6 +65,7 @@ off (`CONFIG_X ?= n`); the board's own limits still apply. Without `VARIANT` the
 ```
 make BOARD=<id> VARIANT=amateur          # build/<id>-amateur/
 make BOARD=<id> VARIANT=commercial       # build/<id>-commercial/
+make BOARD=<id> VARIANT=family           # build/<id>-family/
 ```
 
 | Variant | Leaves out |
@@ -72,6 +73,7 @@ make BOARD=<id> VARIANT=commercial       # build/<id>-commercial/
 | (none: full) | nothing |
 | `amateur` | basic privacy, AES voice encryption, NXDN Scrambler, Motorola TMS, ARS, LRRP, control station mode, SNMP |
 | `commercial` | the MMDVM hotspot (and split duplex), APRS (and KISS, APRS-IS), satellite tracking |
+| `family` | everything a user would set or change on the radio (VFO, Settings, channel and zone editing, scan, key assignment), DMR data and signaling, other modes, the hotspot and network, APRS and GPS, user-keyed tones and Morse, diagnostics: the radio keeps FM, DMR voice and the host link for programming and updates |
 
 Each variant file starts with `## title:` and `## summary:` lines, and the comment above each switch says why it is
 left out; the site shows both. The lists are a draft for the project lead to settle.

@@ -8,20 +8,22 @@
 # for C-SKY, so it needs only sh, make, git and a Python 3.11 or later.
 #
 #   tools/release_build.sh --toolchain arm --version v26.11 --out dist
+#   tools/release_build.sh --toolchain arm --version v26.11 --out dist --variant family   # also each board's variant image
 #
 # Prints "no releasable board" and exits 0 when the toolchain has none.
 set -eu
 cd "$(dirname "$0")/.."
-TOOLCHAIN="" VERSION="" OUT=""
+TOOLCHAIN="" VERSION="" OUT="" VARIANT=""
 while [ $# -gt 0 ]; do
 	case $1 in
 	--toolchain) TOOLCHAIN=$2; shift 2 ;;
 	--version) VERSION=$2; shift 2 ;;
 	--out) OUT=$2; shift 2 ;;
-	*) echo "usage: $0 --toolchain T --version V --out DIR" >&2; exit 2 ;;
+	--variant) VARIANT=$2; shift 2 ;;
+	*) echo "usage: $0 --toolchain T --version V --out DIR [--variant NAME]" >&2; exit 2 ;;
 	esac
 done
-[ -n "$TOOLCHAIN" ] && [ -n "$VERSION" ] && [ -n "$OUT" ] || { echo "usage: $0 --toolchain T --version V --out DIR" >&2; exit 2; }
+[ -n "$TOOLCHAIN" ] && [ -n "$VERSION" ] && [ -n "$OUT" ] || { echo "usage: $0 --toolchain T --version V --out DIR [--variant NAME]" >&2; exit 2; }
 PY=$(tools/rfoundry_python.sh)	# the registry reads TOML
 # A tag must be a release name (tools/release_version.py: vYY.M[.N][bN]); the image shows it (RELEASE=, the
 # Makefile's RFOUNDRY_RELEASE). A pull request's or a manual run's dev-<commit> builds show the commit
@@ -29,6 +31,10 @@ case $VERSION in
 dev-*) RELEASE="" ;;
 *) "$PY" tools/release_version.py check "$VERSION" || exit 2; RELEASE=$VERSION ;;
 esac
+case $VARIANT in
+*[!a-z0-9_-]*) echo "release_build: bad variant name $VARIANT" >&2; exit 2 ;;
+esac
+[ -z "$VARIANT" ] || [ -f "config/variants/$VARIANT.mk" ] || { echo "release_build: no config/variants/$VARIANT.mk" >&2; exit 2; }
 JOBS=${JOBS:-$(nproc 2>/dev/null || echo 4)}
 
 boards=$("$PY" tools/boards.py list --toolchain "$TOOLCHAIN" --release stable --comma)
@@ -48,4 +54,10 @@ for b in $(echo "$boards" | tr , ' '); do
 		# shellcheck disable=SC2086
 		"$PY" tools/release.py --board "$b" $opts --version "$VERSION" --out "$OUT"
 	done 3< "$builds"
+	# a release variant's image too, when asked (config/variants/<name>.mk; tools/release.py names it)
+	if [ -n "$VARIANT" ]; then
+		echo "== $b variant $VARIANT"
+		make BOARD="$b" RELEASE="$RELEASE" VARIANT="$VARIANT" -j"$JOBS"
+		"$PY" tools/release.py --board "$b" --variant "$VARIANT" --version "$VERSION" --out "$OUT"
+	fi
 done

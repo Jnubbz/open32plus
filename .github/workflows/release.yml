@@ -27,6 +27,11 @@ on:
       - ".github/actions/**"
       - ".github/workflows/release.yml"
   workflow_dispatch:
+    inputs:
+      variant:
+        description: "Also build this release variant (config/variants/<name>.mk) for every board, e.g. family"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -132,10 +137,11 @@ jobs:
           RUN: ${{ steps.tc.outputs.run }}
           TOOLCHAIN: ${{ matrix.toolchain }}
           VERSION: ${{ needs.version.outputs.version }}
+          VARIANT: ${{ inputs.variant || '' }}   # a manual run's variant input; never the pull request's text
         run: |
           set -u
           rc=0
-          $RUN tools/release_build.sh --toolchain "$TOOLCHAIN" --version "$VERSION" --out dist || rc=$?
+          $RUN tools/release_build.sh --toolchain "$TOOLCHAIN" --version "$VERSION" --out dist ${VARIANT:+--variant "$VARIANT"} || rc=$?
           if [ "$rc" = 3 ] && [ "$GITHUB_EVENT_NAME" = pull_request ]; then
             # a pull request's packaging check runs on GitHub's runners, which can't pull the private csky-elf image
             echo "::notice::$TOOLCHAIN packaging skipped: the image ${RFOUNDRY_CSKY_IMAGE:-} isn't available on this runner (docs/dev/ci.md)"
